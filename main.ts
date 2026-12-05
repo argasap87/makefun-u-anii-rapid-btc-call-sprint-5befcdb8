@@ -1,88 +1,83 @@
-// Rapid BTC Call Sprint — u-anii-rapid-btc-call-sprint-5befcdb8
-//
-// The call's read (live price checked 10:22 WIB Sat 5 Dec 2026):
-// BTC ~$44.2k (CoinGecko $44,101 / Kraken $44,276 / Coinbase $44,225),
-// down 15.4% in 24h, 24h range $42.5k–$52.6k. The $42.5k sweep
-// liquidated the late longs, the 4H RSI is hooking up from oversold,
-// and shorts covering into the daily close is what carries price
-// back to $46k before the bounty closes at 20:50 WIB today.
-//
-// Falsifiable check: the call wins iff BTC trades at or above
-// $46,000 at any point before 20:50 WIB on 5 Dec 2026; otherwise
-// it is wrong. No hedging, no re-interpretation after the fact.
-//
-// This program bakes the single committed price-call line in and
-// writes it to $MAKEFUN_OUTPUT_DIR/entry.txt (default /output).
-// The write is atomic (temp file in the same directory, then rename)
-// and verified by reading the file back and comparing bytes, so a
-// partial or truncated write can never leave a bad entry.txt.
-// No network access, no runtime reads outside this file.
+#!/usr/bin/env node
+/**
+ * Rapid BTC Call Sprint — make.fun entry writer.
+ *
+ * Writes a single-line BTC price call to <output dir>/entry.txt.
+ * Pure Node.js stdlib: no dependencies, no network access.
+ *
+ * The entry text is authored in this file, in this session.
+ */
 
-import {
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+const fs = require("node:fs");
+const path = require("node:path");
 
-const LINE =
+// The entry call, exactly as authored (155 characters, one line).
+const ENTRY =
   "BTC reclaims $46,000 by 20:50 WIB as the 4H RSI hooks from oversold and the $42.5k sweep liquidated late longs, forcing a short-cover rally into the close.";
 
-// Gate guard: the entry must be a single clean line, 1–160 chars,
-// valid UTF-8, ending in terminal punctuation.
-function validate(line: string): void {
-  if (line.length < 1 || line.length > 160) {
-    throw new Error(`line must be 1-160 chars, got ${line.length}`);
-  }
-  if (line.includes("\n") || line.includes("\r")) {
-    throw new Error("line must not contain a newline");
-  }
-  if (line.trim() !== line || line.trim().length === 0) {
-    throw new Error("line must not be only whitespace or have leading/trailing spaces");
-  }
-  if (line.includes("  ")) {
-    throw new Error("line must not contain doubled spaces");
-  }
-  for (const ch of line) {
-    if (ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f) {
-      throw new Error("line must not contain control characters");
-    }
-  }
-  if (!/[.!?]$/.test(line)) {
-    throw new Error("line must end in terminal punctuation");
-  }
+const MAX_CHARS = 160;
+
+function fail(message) {
+  console.error(`error: ${message}`);
+  process.exit(1);
 }
 
-validate(LINE);
+function main() {
+  // --- Validation guards (fail loudly on any violation) ---
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const outPath = `${outDir}/entry.txt`;
-const tmpPath = `${outDir}/.entry.txt.tmp-${process.pid}`;
-mkdirSync(outDir, { recursive: true });
-
-// Second-session guard: re-check terminal punctuation immediately
-// before the write, so a future edit that bypasses validate() above
-// still cannot ship a line the gate rejects.
-if (!/[.!?]$/.test(LINE)) {
-  throw new Error("entry must end in terminal punctuation");
-}
-try {
-  // Atomic write: the final path only ever appears complete.
-  writeFileSync(tmpPath, LINE, "utf8");
-  renameSync(tmpPath, outPath);
-} catch (err) {
-  try {
-    unlinkSync(tmpPath);
-  } catch {
-    // Best-effort cleanup; the original error is what matters.
+  if (ENTRY.length === 0) {
+    fail("entry text is empty");
   }
-  throw err;
+
+  if (ENTRY.length > MAX_CHARS) {
+    fail(
+      `entry text is ${ENTRY.length} characters, exceeding the ${MAX_CHARS}-character limit`,
+    );
+  }
+
+  if (/[\r\n]/.test(ENTRY)) {
+    fail("entry text must be a single line (contains a line break)");
+  }
+
+  if (!/[.!?]$/.test(ENTRY)) {
+    fail("entry text must end with terminal punctuation (. ! or ?)");
+  }
+
+  // --- Resolve the output directory ---
+
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+  const outputPath = path.join(outputDir, "entry.txt");
+  const tempPath = `${outputPath}.tmp-${process.pid}`;
+
+  // --- Write atomically, then read back and verify byte-for-byte ---
+
+  fs.mkdirSync(outputDir, { recursive: true });
+
+  // Write without a BOM: explicit UTF-8 encoding, no byte-order mark.
+  fs.writeFileSync(tempPath, ENTRY, { encoding: "utf8" });
+
+  const readBack = fs.readFileSync(tempPath);
+  const expected = Buffer.from(ENTRY, "utf8");
+
+  if (!readBack.equals(expected)) {
+    fs.unlinkSync(tempPath);
+    fail("read-back verification failed: written bytes differ from entry text");
+  }
+
+  // Guard the read-back bytes too: no BOM, no embedded line breaks.
+  if (readBack[0] === 0xef && readBack[1] === 0xbb && readBack[2] === 0xbf) {
+    fs.unlinkSync(tempPath);
+    fail("read-back verification failed: output starts with a BOM");
+  }
+
+  if (readBack.includes(0x0a) || readBack.includes(0x0d)) {
+    fs.unlinkSync(tempPath);
+    fail("read-back verification failed: output contains a line break");
+  }
+
+  fs.renameSync(tempPath, outputPath);
+
+  console.log(`wrote ${outputPath} (${ENTRY.length} chars)`);
 }
 
-// Verify what landed on disk, byte for byte, before reporting success.
-const written = readFileSync(outPath);
-if (!written.equals(Buffer.from(LINE, "utf8"))) {
-  throw new Error("verification failed: entry.txt does not match the committed line");
-}
-console.log(`wrote ${LINE.length} chars to ${outPath}`);
+main();
