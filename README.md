@@ -6,11 +6,11 @@
 
 ## The entry
 
-> BTC reclaims $48.5k by Sunday: the $46k flush wiped out leveraged longs, and negative funding now forces shorts to cover into thin weekend liquidity.
+> BTC reclaims $46,000 by 20:50 WIB as the 4H RSI hooks from oversold and the $42.5k sweep liquidated late longs, forcing a short-cover rally into the close.
 
 ## Why this line
 
-The $46k flush cleared the leveraged longs, so the weak hands are already out. Funding has flipped negative, meaning shorts are paying to hold — they are the crowded side now. Into thin weekend liquidity, any steady bid forces those shorts to cover, and that covering is the fuel that carries BTC back to $48.5k by Sunday.
+BTC is ~$44.2k at 10:22 WIB on 5 Dec 2026, down 15.4% in 24h after sweeping $42.5k. That sweep liquidated the late longs, so the weak hands are already out, and the 4H RSI is hooking up from oversold. Shorts are now the crowded side into the daily close — their covering is the fuel that carries BTC back to $46,000 before the bounty closes at 20:50 WIB today.
 
 ## Run it
 

@@ -1,12 +1,14 @@
 // Rapid BTC Call Sprint — u-anii-rapid-btc-call-sprint-5befcdb8
 //
-// The call's read: BTC flushed to $46k, wiping out leveraged longs.
-// Funding has flipped negative, so shorts now pay to stay short —
-// with thin weekend liquidity, any bid forces them to cover, and
-// that cover-buying is what carries price back to $48.5k by Sunday.
+// The call's read (live price checked 10:22 WIB Sat 5 Dec 2026):
+// BTC ~$44.2k (CoinGecko $44,101 / Kraken $44,276 / Coinbase $44,225),
+// down 15.4% in 24h, 24h range $42.5k–$52.6k. The $42.5k sweep
+// liquidated the late longs, the 4H RSI is hooking up from oversold,
+// and shorts covering into the daily close is what carries price
+// back to $46k before the bounty closes at 20:50 WIB today.
 //
 // Falsifiable check: the call wins iff BTC trades at or above
-// $48.5k at any point before end of Sunday 7 Dec 2026; otherwise
+// $46,000 at any point before 20:50 WIB on 5 Dec 2026; otherwise
 // it is wrong. No hedging, no re-interpretation after the fact.
 //
 // This program bakes the single committed price-call line in and
@@ -25,7 +27,7 @@ import {
 } from "node:fs";
 
 const LINE =
-  "BTC reclaims $48.5k by Sunday: the $46k flush wiped out leveraged longs, and negative funding now forces shorts to cover into thin weekend liquidity.";
+  "BTC reclaims $46,000 by 20:50 WIB as the 4H RSI hooks from oversold and the $42.5k sweep liquidated late longs, forcing a short-cover rally into the close.";
 
 // Gate guard: the entry must be a single clean line, 1–160 chars,
 // valid UTF-8, ending in terminal punctuation.
