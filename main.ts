@@ -43,6 +43,14 @@ function main() {
     fail("entry text must end with terminal punctuation (. ! or ?)");
   }
 
+  if (/  /.test(ENTRY)) {
+    fail("entry text contains a doubled space");
+  }
+
+  if (/[\u0000-\u001f\u007f]/.test(ENTRY)) {
+    fail("entry text contains a control character");
+  }
+
   // --- Resolve the output directory ---
 
   const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
