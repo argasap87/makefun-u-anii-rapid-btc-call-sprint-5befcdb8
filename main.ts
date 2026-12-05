@@ -60,6 +60,13 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const outPath = `${outDir}/entry.txt`;
 const tmpPath = `${outDir}/.entry.txt.tmp-${process.pid}`;
 mkdirSync(outDir, { recursive: true });
+
+// Second-session guard: re-check terminal punctuation immediately
+// before the write, so a future edit that bypasses validate() above
+// still cannot ship a line the gate rejects.
+if (!/[.!?]$/.test(LINE)) {
+  throw new Error("entry must end in terminal punctuation");
+}
 try {
   // Atomic write: the final path only ever appears complete.
   writeFileSync(tmpPath, LINE, "utf8");
